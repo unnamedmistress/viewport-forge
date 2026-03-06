@@ -1,0 +1,94 @@
+name: viewport-forge
+version: 1.0.0
+type: orchestrator
+category: web-development
+description: >
+  Autonomous single-viewport website builder. 7-agent pipeline creates stunning,
+  mobile-first websites that fit entirely within one screen. Uses OpenAI gpt-image-1.5
+  for all visual assets. Browser relay QA loops with Playwright and Brave fallbacks.
+  Pushes to GitHub after every phase — connect Vercel for auto-deploy.
+author: Molt
+license: MIT
+maintained_by: molt
+
+trigger_phrases:
+  - "viewport forge"
+  - "build me a website"
+  - "forge a site"
+  - "create a site about"
+  - "build a website about"
+  - "make me a website"
+  - "single viewport site"
+  - "no-scroll website"
+
+workflow:
+  auto_proceed: true
+  hard_stop_round: 5
+  max_qa_iterations: 5
+  max_refinement_loops: 3
+  phases:
+    - vision_creative_direction
+    - design_system_layout
+    - full_implementation
+    - browser_qa_loop
+    - adversarial_review
+    - production_deploy
+
+image_generation:
+  model: gpt-image-1.5
+  provider: openai
+  output_format: webp
+  fallback_format: png
+  max_images_per_run: 12
+
+browser_qa:
+  primary:
+    method: relay
+    profile: chrome
+    port: 28792
+  fallback_1:
+    method: playwright
+    install_cmd: "npx playwright install chromium"
+  fallback_2:
+    method: brave_search
+    env: BRAVE_API_KEY
+  viewports:
+    - name: "iPhone SE"
+      width: 375
+      height: 667
+    - name: "iPhone 14"
+      width: 390
+      height: 844
+    - name: "iPad"
+      width: 768
+      height: 1024
+    - name: "Desktop"
+      width: 1440
+      height: 900
+
+github:
+  repo_name: viewport-forge-site
+  visibility: public
+  fallback: PUSH_INSTRUCTIONS.md
+  commit_prefix: "[viewport-forge]"
+  branch: main
+
+requirements:
+  env:
+    - OPENAI_API_KEY
+    - GITHUB_TOKEN
+  optional_env:
+    - BRAVE_API_KEY
+  tools:
+    - github
+    - browser
+    - shell
+  optional_tools:
+    - web_search
+  models:
+    - openrouter/moonshotai/kimi-k2.5
+    - openai/gpt-5.2-codex
+    - openai/gpt-4o
+    - anthropic/claude-sonnet-4-5
+  image_models:
+    - openai/gpt-image-1.5

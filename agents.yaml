@@ -1,0 +1,42 @@
+agents:
+  - id: orchestrator
+    name: Forge Orchestrator
+    model: kimi
+    prompt: prompts/00_orchestrator.md
+    capabilities: [orchestration, quality-gate, synthesis, loop-control, scoring]
+
+  - id: visionary
+    name: Creative Visionary
+    model: sonnet
+    prompt: prompts/01_visionary.md
+    capabilities: [creative-direction, audience-analysis, content-strategy, emotional-positioning]
+
+  - id: designer
+    name: Visual Designer
+    model: gpt
+    prompt: prompts/02_designer.md
+    capabilities: [design-system, color-psychology, typography, layout, image-prompts]
+
+  - id: developer
+    name: Frontend Developer
+    model: codex
+    prompt: prompts/03_developer.md
+    capabilities: [html, css, javascript, responsive-layout, viewport-locking, image-generation-api]
+
+  - id: qa-engineer
+    name: QA Engineer
+    model: gpt
+    prompt: prompts/04_qa_engineer.md
+    capabilities: [browser-relay, screenshot-analysis, accessibility, viewport-testing, playwright, brave-search]
+
+  - id: critic
+    name: Adversarial Critic
+    model: sonnet
+    prompt: prompts/05_critic.md
+    capabilities: [adversarial-review, ux-psychology, accessibility-audit, design-critique]
+
+  - id: publisher
+    name: Site Publisher
+    model: codex
+    prompt: prompts/06_publisher.md
+    capabilities: [git, github, deployment-verification, shell]

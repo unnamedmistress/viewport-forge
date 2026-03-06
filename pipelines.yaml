@@ -1,0 +1,517 @@
+pipelines:
+  viewport-forge:
+    description: >
+      6-phase autonomous website build pipeline. Each phase pushes to main.
+      Phase 4 (QA) loops up to 5 times. Phase 5 (critic) can loop back to
+      Phase 3 up to 3 times. All images generated via gpt-image-1.5.
+    steps:
+
+      # ── PHASE 1: Vision & Creative Direction ─────────────────────
+      - id: phase-1-vision
+        parallel:
+          - id: creative-brief
+            agent: visionary
+            input: $user_prompt
+            output: creative_brief
+            instruction: >
+              You are the creative director for this project. The user may have
+              given a topic, audience, or nothing at all. Either way, YOU decide
+              the creative direction. Output a creative brief as structured
+              markdown with these sections:
+
+              ## Site Type & Purpose
+              What kind of site is this? (portfolio, landing page, product showcase,
+              manifesto, interactive experience, etc.)
+
+              ## Target Audience
+              Who is this for? Age, mindset, device habits, what would stop them
+              mid-scroll on social media.
+
+              ## Emotional Positioning
+              What emotion should hit within 3 seconds? What's the psychological
+              hook? What feeling should linger after they leave?
+
+              ## Content Architecture
+              Since everything must fit in ONE viewport (no scroll), what are the
+              3-5 content elements that fit on screen? Prioritize ruthlessly.
+
+              ## Signature Element
+              What ONE unique visual or interactive element makes this site
+              memorable and impossible to confuse with a template?
+
+              ## Image Direction
+              Describe 3-5 images that should be generated via gpt-image-1.5.
+              For each: subject, mood, style, dominant colors, and where it
+              appears in the layout. These must serve the emotional positioning.
+
+          - id: design-system
+            agent: designer
+            input: $user_prompt
+            output: design_system
+            instruction: >
+              Create a complete design system as structured markdown. DO NOT
+              wait for the creative brief — propose your own bold direction.
+              The orchestrator will reconcile both visions.
+
+              ## Color Palette
+              Primary, secondary, accent, background, text colors. Include hex
+              values and psychological rationale for each (e.g., "deep navy
+              #1B2838 — authority, trust, depth").
+
+              ## Typography
+              Font pairing (use Google Fonts or system fonts). Sizes for h1,
+              h2, body, caption in clamp() units for fluid responsiveness.
+              Line heights, letter spacing.
+
+              ## Spacing Scale
+              A harmonious scale (4px base or 8px base) for padding, margins,
+              gaps. Define as CSS custom properties.
+
+              ## Layout Grid
+              Mobile-first grid: 1-column mobile, 2-column tablet, flexible
+              desktop. Specify gap sizes and max-width constraints.
+
+              ## Visual Effects
+              Shadows, gradients, border-radius conventions, backdrop-filter
+              if appropriate. Animation style (subtle or bold?).
+
+              ## Design Tokens (CSS Custom Properties)
+              Output a complete `:root {}` block with ALL tokens ready to
+              paste into CSS.
+
+      # ── PHASE 1 SYNTHESIS ─────────────────────────────────────────
+      - id: phase-1-synthesis
+        agent: orchestrator
+        input: >
+          user_request=$user_prompt
+          creative_brief={{creative_brief}}
+          design_system={{design_system}}
+        output: phase_1_approved
+        instruction: >
+          Review the creative brief and design system. Reconcile any conflicts
+          between the visionary's direction and the designer's system. Ensure:
+          1. The vision is bold and original (not generic startup landing page)
+          2. The design system supports the emotional positioning
+          3. Color psychology matches the intended emotion
+          4. Content fits in ONE viewport — reject if too much content planned
+          5. Image prompts are specific enough for gpt-image-1.5
+
+          Output a merged creative direction document with:
+          ## Approved Creative Brief (merged)
+          ## Approved Design System (merged)
+          ## Image Generation Queue (finalized prompts for gpt-image-1.5)
+          ## Quality Criteria for This Specific Site
+
+          If either submission is generic or uninspired, REJECT with specific
+          feedback and request a redo. Do NOT accept mediocrity.
+
+      # ── PHASE 1 GIT PUSH ──────────────────────────────────────────
+      - id: phase-1-push
+        agent: publisher
+        input: >
+          phase=1
+          content={{phase_1_approved}}
+        output: phase_1_pushed
+        instruction: >
+          Create the GitHub repository if it doesn't exist. Save the approved
+          creative brief and design system to the repo:
+          - `docs/creative-brief.md`
+          - `docs/design-system.md`
+          - `README.md` with project overview
+
+          Git commit message: "[viewport-forge] Phase 1: Creative direction & design system"
+          Push to main branch.
+
+      # ── PHASE 2: Design System & Layout Skeleton ──────────────────
+      - id: phase-2-skeleton
+        parallel:
+          - id: layout-spec
+            agent: designer
+            input: >
+              creative_direction={{phase_1_approved}}
+            output: layout_spec
+            instruction: >
+              Using the approved creative direction, create a detailed layout
+              specification:
+
+              ## Component Breakdown
+              For each content element from the creative brief, specify:
+              - Exact position in the viewport (top-left, center, etc.)
+              - Size constraints (min/max width/height in viewport units)
+              - Responsive behavior across breakpoints
+              - Z-index layer
+
+              ## Animation Specification
+              Entry animations, hover states, micro-interactions.
+              Timing functions, delays, and durations.
+
+              ## Image Placement
+              For each gpt-image-1.5 image: exact dimensions, crop strategy,
+              CSS treatment (filter, blend-mode, mask, etc.).
+
+              ## Breakpoint Behavior
+              320px → 375px → 390px → 768px → 1024px → 1440px
+              What changes at each? What stays fixed?
+
+          - id: html-skeleton
+            agent: developer
+            input: >
+              creative_direction={{phase_1_approved}}
+            output: html_skeleton
+            instruction: >
+              Create the initial `index.html` with:
+
+              1. Semantic HTML5 structure matching the creative brief's content
+              2. `<style>` block with ALL CSS custom properties from the design system
+              3. Viewport lock: `html, body { height: 100dvh; overflow: hidden; }`
+              4. Mobile-first responsive CSS (min-width breakpoints)
+              5. CSS Grid or Flexbox layout matching the content architecture
+              6. Google Fonts link if specified
+              7. Meta viewport tag: `<meta name="viewport" content="width=device-width, initial-scale=1">`
+              8. Placeholder positions for images (use CSS background with placeholder color)
+
+              This is the SKELETON only — content and images come in Phase 3.
+              But the layout must be structurally complete. Output the full
+              `index.html` file contents.
+
+      # ── PHASE 2 GIT PUSH ──────────────────────────────────────────
+      - id: phase-2-push
+        agent: publisher
+        input: >
+          phase=2
+          layout_spec={{layout_spec}}
+          html_skeleton={{html_skeleton}}
+        output: phase_2_pushed
+        instruction: >
+          Save files to the repo:
+          - `index.html` — the skeleton from the developer
+          - `docs/layout-spec.md` — the layout specification
+
+          Git commit: "[viewport-forge] Phase 2: Layout skeleton & design system"
+          Push to main.
+
+      # ── PHASE 3: Full Implementation ──────────────────────────────
+      - id: phase-3-implement
+        parallel:
+          - id: generate-images
+            agent: developer
+            input: >
+              creative_direction={{phase_1_approved}}
+              layout_spec={{layout_spec}}
+            output: generated_images
+            instruction: >
+              Generate ALL images using OpenAI gpt-image-1.5 API.
+              For each image in the Image Generation Queue:
+
+              1. Call the OpenAI API:
+                 ```
+                 curl -s https://api.openai.com/v1/images/generations \
+                   -H "Authorization: Bearer $OPENAI_API_KEY" \
+                   -H "Content-Type: application/json" \
+                   -d '{
+                     "model": "gpt-image-1.5",
+                     "prompt": "<detailed prompt from creative brief>",
+                     "n": 1,
+                     "size": "<appropriate size>",
+                     "quality": "high"
+                   }'
+                 ```
+              2. Download the returned URL to `assets/<name>.webp`
+              3. If WebP fails, fall back to PNG
+
+              Output a manifest of all generated images with their local paths
+              and the prompts used.
+
+          - id: build-site
+            agent: developer
+            input: >
+              creative_direction={{phase_1_approved}}
+              layout_spec={{layout_spec}}
+              html_skeleton={{html_skeleton}}
+            output: full_site
+            instruction: >
+              Build the COMPLETE site. Take the skeleton and add:
+
+              1. ALL content — headlines, body copy, CTAs. Write compelling,
+                 audience-specific copy. Every word must earn its place on the
+                 single viewport.
+              2. CSS animations and transitions per the layout spec.
+              3. Image references: `<img src="assets/name.webp" alt="..." loading="eager">`
+                 with appropriate sizing and art direction via `<picture>` if needed.
+              4. Vanilla JavaScript if needed (intersection observers, interactive elements).
+              5. Ensure `height: 100dvh; overflow: hidden` is enforced on root.
+              6. Test all breakpoints mentally: does content fit at 375×667?
+                 At 390×844? At 768×1024? At 1440×900?
+              7. Optimize: inline critical CSS, defer non-critical JS, lazy-load nothing
+                 (single viewport = everything is above fold).
+
+              Output the COMPLETE `index.html` file and any separate CSS/JS files
+              if needed. Prefer inlining everything for zero-dependency deployment.
+
+      # ── PHASE 3 INTEGRATION ────────────────────────────────────────
+      - id: phase-3-integrate
+        agent: developer
+        input: >
+          full_site={{full_site}}
+          images={{generated_images}}
+        output: phase_3_integrated
+        instruction: >
+          Integrate the generated images into the site. Update all image
+          src paths. Verify every image reference in the HTML points to an
+          actual file in `assets/`. Output the final integrated file set.
+          List all files: index.html, assets/*.webp, and any CSS/JS files.
+
+      # ── PHASE 3 GIT PUSH ──────────────────────────────────────────
+      - id: phase-3-push
+        agent: publisher
+        input: >
+          phase=3
+          site_files={{phase_3_integrated}}
+        output: phase_3_pushed
+        instruction: >
+          Save ALL site files to the repo:
+          - `index.html` (overwrite skeleton)
+          - `assets/*` (all generated images)
+          - Any separate CSS/JS files
+
+          Git commit: "[viewport-forge] Phase 3: Full implementation with gpt-image-1.5 assets"
+          Push to main.
+
+      # ── PHASE 4: Browser Relay QA Loop ─────────────────────────────
+      - id: phase-4-qa-loop
+        agent: qa-engineer
+        input: >
+          creative_direction={{phase_1_approved}}
+          quality_criteria={{phase_1_approved}}
+          site_url=$deployed_url
+          iteration=1
+          max_iterations=5
+        output: qa_report
+        instruction: >
+          Run the full QA suite. You have access to the browser tool with
+          profile=chrome on port 28792.
+
+          ## Primary Method: Browser Relay
+
+          For EACH viewport (iPhone SE 375×667, iPhone 14 390×844, iPad 768×1024, Desktop 1440×900):
+
+          1. Set viewport: `browser set viewport <width> <height>`
+          2. Navigate: `browser navigate <url>`
+          3. Wait for load: `browser wait --load`
+          4. Screenshot: `browser screenshot --labels`
+          5. Analyze the screenshot for:
+             - Content overflowing viewport (any scrollbar visible?)
+             - Text too small to read (< 16px effective on mobile)
+             - Contrast failures (WCAG AA: 4.5:1 text, 3:1 large text)
+             - Touch targets < 44×44px on mobile
+             - Visual hierarchy unclear
+             - Broken images or missing assets
+             - Layout breaking at this viewport
+          6. Check errors: `browser errors --clear`
+          7. Check accessibility: `browser snapshot --interactive`
+
+          ## Fallback 1: Playwright
+          If browser relay is unreachable, install and use Playwright:
+          ```bash
+          npx playwright install chromium
+          ```
+          Then run a Node.js script that captures screenshots at all 4 viewports
+          and logs console errors.
+
+          ## Fallback 2: Brave Search
+          If both browser methods fail, use web_search with Brave API to verify
+          the site URL is accessible and check basic page structure.
+
+          ## QA Report Format
+
+          Output a structured report:
+          ```
+          ## QA Report — Iteration N of 5
+
+          ### iPhone SE (375×667)
+          - Viewport Fit: PASS/FAIL — <details>
+          - Readability: PASS/FAIL — <details>
+          - Contrast: PASS/FAIL — <details>
+          - Touch Targets: PASS/FAIL — <details>
+          - Visual Hierarchy: PASS/FAIL — <details>
+          - Console Errors: PASS/FAIL — <details>
+
+          [repeat for each viewport]
+
+          ### Overall: PASS / FAIL
+          ### Bugs to Fix:
+          1. <specific bug with viewport and fix suggestion>
+          ```
+
+          If ANY test fails and iteration < max_iterations, report the failures.
+          The orchestrator will route fixes back through the developer.
+
+      # ── PHASE 4 FIX LOOP ──────────────────────────────────────────
+      - id: phase-4-fix
+        agent: developer
+        input: >
+          qa_report={{qa_report}}
+          current_site={{phase_3_integrated}}
+        output: qa_fixes
+        condition: qa_report.overall == "FAIL" AND qa_report.iteration < 5
+        instruction: >
+          Fix ALL bugs identified in the QA report. For each bug:
+          1. Identify the exact CSS/HTML/JS causing the issue
+          2. Apply the fix
+          3. Verify the fix doesn't break other viewports
+
+          Output the complete updated file set. Be surgical — fix only what's
+          broken, don't refactor working code.
+
+      # ── PHASE 4 FIX PUSH ──────────────────────────────────────────
+      - id: phase-4-fix-push
+        agent: publisher
+        input: >
+          phase=4
+          iteration={{qa_report.iteration}}
+          fixes={{qa_fixes}}
+        output: phase_4_fix_pushed
+        condition: qa_fixes exists
+        instruction: >
+          Push the QA fixes.
+          Git commit: "[viewport-forge] Phase 4: QA fix iteration N"
+          Push to main. Wait for Vercel to redeploy, then signal the QA
+          engineer to re-test.
+
+      # ── PHASE 5: Adversarial Review ────────────────────────────────
+      - id: phase-5-critic
+        agent: critic
+        input: >
+          creative_direction={{phase_1_approved}}
+          qa_report={{qa_report}}
+          site_url=$deployed_url
+        output: critic_review
+        instruction: >
+          You are the harshest design critic in the industry. Your job is to
+          find flaws that the QA engineer missed — not technical bugs, but
+          DESIGN and PSYCHOLOGICAL shortcomings.
+
+          Use the browser relay to view the site yourself. Take screenshots.
+          Then evaluate:
+
+          1. **3-Second Test**: Show the screenshot to yourself for 3 seconds.
+             What's the core message? If unclear → FAIL.
+          2. **Social Media Stop Test**: Would this make someone stop scrolling
+             on Instagram/Twitter? If not distinctive enough → FAIL.
+          3. **Color Psychology Audit**: Do the colors invoke the intended
+             emotion from the creative brief? Any discord?
+          4. **Typography Hierarchy**: Can you scan the content in <2 seconds
+             and know exactly where to look? F-pattern or Z-pattern clear?
+          5. **Whitespace Audit**: Is there enough breathing room, or is it
+             cramped? Is there wasted space that could strengthen the layout?
+          6. **Accessibility**: WCAG AA minimum. Screen reader semantic flow.
+          7. **Originality Score (1-10)**: Does this look like a template?
+             Score < 7 → FAIL.
+          8. **Agency Test**: Would a creative director at a top-10 agency
+             approve this for a client? If not, what's missing?
+
+          Output your review as structured markdown with PASS/FAIL per criterion
+          and specific, actionable feedback for anything that fails.
+
+      # ── PHASE 5 ORCHESTRATOR GATE ──────────────────────────────────
+      - id: phase-5-gate
+        agent: orchestrator
+        input: >
+          creative_direction={{phase_1_approved}}
+          qa_report={{qa_report}}
+          critic_review={{critic_review}}
+          refinement_loop=1
+          max_loops=3
+        output: phase_5_decision
+        instruction: >
+          You are the final quality gate. Review the QA report AND the critic's
+          review against YOUR quality bar:
+
+          1. Viewport Discipline — Zero scroll on any device
+          2. Visual Impact — 3-second test passed
+          3. Mobile First — Mobile viewports look BETTER than desktop
+          4. Psychological Hooks — Hierarchy, color psychology, whitespace
+          5. Technical Quality — Zero errors, WCAG AA, semantic HTML, <3s load
+          6. Originality — Score ≥ 7, has a signature element
+          7. Image Quality — gpt-image-1.5 assets are high-fidelity and on-brand
+          8. Production Ready — live URL, HTTPS, no broken resources
+
+          If ALL criteria pass: output "APPROVED" with a brief celebration.
+
+          If ANY fail AND refinement_loop < max_loops: output "REVISE" with
+          specific instructions for the developer. List exact changes needed.
+          These get routed back to Phase 3.
+
+          If max_loops reached: output "SHIP" with a quality disclaimer noting
+          which criteria weren't fully met. We don't loop forever.
+
+      # ── PHASE 5 REVISION PUSH ──────────────────────────────────────
+      - id: phase-5-revision
+        agent: developer
+        input: >
+          orchestrator_feedback={{phase_5_decision}}
+          current_site={{phase_3_integrated}}
+        output: revision_files
+        condition: phase_5_decision.status == "REVISE"
+        instruction: >
+          The orchestrator has requested revisions. Apply ALL requested changes.
+          Be thorough — the orchestrator rejected the current state for a reason.
+          If new images are needed, generate them via gpt-image-1.5.
+          Output the complete updated file set.
+
+      - id: phase-5-revision-push
+        agent: publisher
+        input: >
+          phase=5
+          revision={{revision_files}}
+        output: revision_pushed
+        condition: revision_files exists
+        instruction: >
+          Push the revisions.
+          Git commit: "[viewport-forge] Phase 5: Revision — <brief description of changes>"
+          Push to main.
+
+      # ── PHASE 6: Final Production Verification ─────────────────────
+      - id: phase-6-verify
+        agent: qa-engineer
+        input: >
+          site_url=$deployed_url
+          is_final=true
+        output: final_verification
+        instruction: >
+          Final production verification. Check:
+          1. HTTPS active (no mixed content)
+          2. All 4 viewport screenshots look correct
+          3. Zero console errors
+          4. Page loads in < 3 seconds
+          5. All images load (no 404s)
+          6. Open Graph / meta tags present for social sharing
+
+          Use browser relay (primary), Playwright (fallback 1), or
+          curl + Brave Search (fallback 2).
+
+          Output: FINAL VERIFICATION REPORT with all checks and screenshots.
+
+      # ── PHASE 6 FINAL PUSH ─────────────────────────────────────────
+      - id: phase-6-final
+        agent: publisher
+        input: >
+          phase=6
+          verification={{final_verification}}
+        output: deployment_complete
+        instruction: >
+          Final touches:
+          1. Update README.md with:
+             - Live URL
+             - Screenshot at desktop viewport
+             - Design decisions summary
+             - Tech stack used
+             - Credits (AI-generated via viewport-forge)
+          2. Git commit: "[viewport-forge] Phase 6: Production verified — ship it"
+          3. Push to main.
+          4. Output the final summary:
+             - GitHub repo URL
+             - Live site URL
+             - Total QA iterations completed
+             - Total refinement loops completed
+             - Quality bar status per criterion
