@@ -19,8 +19,9 @@ agents:
 
   - id: developer
     name: Frontend Developer
-    model: codex
+    model: gpt-5.4-codex
     prompt: prompts/03_developer.md
+    runner: codex-cli
     capabilities: [html, css, javascript, responsive-layout, viewport-locking, image-generation-api]
 
   - id: qa-engineer
@@ -37,6 +38,7 @@ agents:
 
   - id: publisher
     name: Site Publisher
-    model: codex
+    model: gpt-5.4-codex
     prompt: prompts/06_publisher.md
+    runner: codex-cli
     capabilities: [git, github, deployment-verification, shell]

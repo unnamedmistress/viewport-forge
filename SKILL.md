@@ -26,10 +26,10 @@ Every visual asset (hero images, icons, illustrations, backgrounds) is generated
 | 0 | **Orchestrator** | `kimi` | Quality gatekeeper — sets the bar, drives refinement loops, refuses to advance until standards met |
 | 1 | **Visionary** | `sonnet` | Creative director — decides site type, audience, content strategy, emotional positioning |
 | 2 | **Designer** | `gpt` | Visual system architect — color psychology, typography, spacing, layout, design tokens |
-| 3 | **Developer** | `codex` | Implementation — semantic HTML, responsive CSS, vanilla JS, viewport-locked layout |
+| 3 | **Developer** | `gpt-5.4-codex` via Codex CLI | Implementation — semantic HTML, responsive CSS, vanilla JS, viewport-locked layout |
 | 4 | **QA Engineer** | `gpt` | Browser relay testing — screenshots at 4 viewports, accessibility checks, error detection |
 | 5 | **Critic** | `sonnet` | Adversarial reviewer — challenges every design decision, enforces psychological impact |
-| 6 | **Publisher** | `codex` | Git operations — commits per phase, pushes to main, verifies deployment |
+| 6 | **Publisher** | `gpt-5.4-codex` via Codex CLI | Git operations — commits per phase, pushes to main, verifies deployment |
 
 ### Pipeline Phases
 
@@ -111,7 +111,8 @@ Say any of:
 
 ## Requirements
 
-- `OPENAI_API_KEY` — for gpt-image-1.5 image generation
+- `OPENAI_API_KEY` — for gpt-image-1.5 image generation and Codex CLI authentication
 - `GITHUB_TOKEN` — for repo creation and pushing
 - `BRAVE_API_KEY` — fallback for site verification (optional)
+- `codex` CLI installed and configured to use GPT-5.4 Codex for Developer and Publisher tasks
 - Browser relay on port 28792 OR Playwright installed
