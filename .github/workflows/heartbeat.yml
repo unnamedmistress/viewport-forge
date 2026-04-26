@@ -1,0 +1,47 @@
+name: Monday Orders — Heartbeat
+
+on:
+  schedule:
+    # 12:00 America/Denver -> 18:00 UTC (MDT) and 19:00 UTC (MST).
+    - cron: "0 18 * * 1"
+    - cron: "0 19 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: order-automation
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Materialize config
+        env:
+          ORDER_AUTOMATION_CONFIG: ${{ secrets.ORDER_AUTOMATION_CONFIG }}
+        run: |
+          mkdir -p config
+          printf '%s' "$ORDER_AUTOMATION_CONFIG" > config/config.yaml
+
+      - name: Heartbeat
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          GOOGLE_OAUTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_OAUTH_REFRESH_TOKEN }}
+          APPROVAL_SIGNING_SECRET: ${{ secrets.APPROVAL_SIGNING_SECRET }}
+        run: run-heartbeat

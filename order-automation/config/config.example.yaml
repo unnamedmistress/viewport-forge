@@ -1,0 +1,69 @@
+# Operator-editable runtime config. Copy to config/config.yaml before running locally.
+# In GitHub Actions this file is materialized from the ORDER_AUTOMATION_CONFIG secret.
+
+operator:
+  email: "operator@example.com"
+  timezone: "America/Denver"
+
+gmail:
+  # Either a literal address or a substring match. Leave sender_pattern empty to skip sender filtering.
+  sender_pattern: "orders@supplier.example.com"
+  # Subject substring match (case-insensitive). Falls back to sender-only if empty.
+  subject_pattern: "weekly orders"
+  # Gmail label applied to processed messages. Created on first use if missing.
+  processed_label: "order-automation/processed"
+  # Inbox query window (Gmail search syntax). 7 days is a comfortable default for weekly cadence.
+  search_window: "newer_than:7d"
+
+sheet:
+  spreadsheet_id: "REPLACE_WITH_GOOGLE_SHEET_ID"
+  tabs:
+    pending: "Pending"
+    orders: "Orders"
+    manual_fix: "Manual Fix"
+    audit_log: "Audit Log"
+  # Target schema. The Claude normalizer is given this list verbatim so the order is the
+  # column order written to the Sheet. Each entry: name + type + (optional) description.
+  schema:
+    - name: order_date
+      type: date
+      description: "ISO 8601 date the order was placed (YYYY-MM-DD)."
+    - name: customer_name
+      type: string
+      description: "Customer's full name as written on the order."
+    - name: customer_email
+      type: string
+      description: "Customer email if present, else empty string."
+    - name: sku
+      type: string
+      description: "Product SKU. Strip whitespace; uppercase."
+    - name: quantity
+      type: integer
+      description: "Integer quantity. Coerce '2 ea', '2.0', 'two' to 2."
+    - name: ship_date
+      type: date
+      description: "ISO 8601 requested ship date (YYYY-MM-DD). Empty if not provided."
+    - name: notes
+      type: string
+      description: "Free-text notes from the source row, trimmed."
+
+confidence:
+  high_threshold: 0.85
+  medium_threshold: 0.60
+  # Per-run cap to bound Anthropic spend. The normalizer aborts if the projected token
+  # count exceeds this value before the call is made.
+  max_tokens_per_run: 50000
+
+approval:
+  token_ttl_hours: 48
+  reminder_hours: 33   # Tue 5pm if main job ran Mon 8am
+  escalation_hours: 49 # Wed 9am
+  # Public Apps Script webhook URL. Leave empty until Phase 2 is deployed.
+  webhook_url: ""
+
+claude:
+  model: "claude-sonnet-4-6"
+  max_tokens: 8000
+  # Soft retry budget. Hard failure -> alert email + manual entry for the week.
+  retry_attempts: 4
+  retry_initial_delay_seconds: 5
